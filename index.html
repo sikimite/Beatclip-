@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BeatClip">
+<meta name="theme-color" content="#06060f">
+<title>BeatClip AI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff2d78'/><text y='.9em' font-size='72' x='12'>🎬</text></svg>">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Syne+Mono&display=swap');
+
+:root {
+  --bg: #06060f;
+  --surface: #0d0d1c;
+  --card: #111122;
+  --border: #1c1c35;
+  --pink: #ff2d78;
+  --blue: #2de0ff;
+  --green: #1dff9e;
+  --gold: #ffcc00;
+  --purple: #8b2dff;
+  --text: #f0f0ff;
+  --muted: #4a4a70;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 20px);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── SPLASH SCREEN ── */
+#splash {
+  position: fixed; inset: 0; z-index: 999;
+  background: var(--bg);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px;
+}
+
+.splash-logo {
+  font-size: 5rem;
+  animation: splashPop 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+
+@keyframes splashPop {
+  from { transform: scale(0.3) rotate(-20deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.splash-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 4px;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: fadeUp 0.5s 0.3s both;
+}
+
+.splash-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  animation: fadeUp 0.5s 0.5s both;
+}
+
+.splash-bar {
+  width: 160px; height: 3px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 24px;
+  animation: fadeUp 0.5s 0.6s both;
+}
+
+.splash-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  border-radius: 3px;
+  animation: fillBar 1.8s 0.7s cubic-bezier(0.4,0,0.2,1) forwards;
+  width: 0%;
+}
+
+@keyframes fillBar { to { width: 100%; } }
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* ── APP SHELL ── */
+#app {
+  display: none;
+  flex-direction: column;
+  height: 100%;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+
+/* ── HEADER ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.header-logo {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.header-right { display: flex; align-items: center; gap: 10px; }
+
+.icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.1rem;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.icon-btn:active { transform: scale(0.9); background: var(--border); }
+
+/* ── SCROLLABLE CONTENT ── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 16px 100px;
+  scrollbar-width: none;
+}
+.content::-webkit-scrollbar { display: none; }
+
+/* ── SECTION TITLE ── */
+.section-title {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+  margin-top: 20px;
+}
+.section-title:first-child { margin-top: 0; }
+
+/* ── PROMPT INPUT ── */
+.prompt-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.prompt-label {
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.prompt-textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 0.95rem;
+  padding: 12px 14px;
+  resize: none;
+  outline: none;
+  min-height: 72px;
+  line-height: 1.5;
+  transition: border-color 0.2s;
+}
+
+.prompt-textarea:focus { border-color: var(--pink); }
+.prompt-textarea::placeholder { color: var(--muted); }
+
+.prompt-suggestions {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 10px 0 2px;
+}
+.prompt-suggestions::-webkit-scrollbar { display: none; }
+
+.suggestion-chip {
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.suggestion-chip:active {
+  border-color: var(--pink);
+  color: var(--pink);
+  transform: scale(0.96);
+}
+
+/* ── STYLE GRID ── */
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.style-card {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.style-card:active { transform: scale(0.94); }
+
+.style-card.selected {
+  border-color: var(--pink);
+  background: rgba(255,45,120,0.08);
+}
+
+.style-emoji { font-size: 1.8rem; margin-bottom: 4px; }
+.style-name { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px; }
+.style-tag { font-size: 0.6rem; color: var(--muted); margin-top: 2px; }
+
+/* ── MUSIC TRACKS ── */
+.tracks-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+  margin-bottom: 16px;
+}
+.tracks-scroll::-webkit-scrollbar { display: none; }
+
+.track-card {
+  flex-shrink: 0;
+  width: 140px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.track-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+  border-radius: 14px;
+}
+
+.track-card.selected { border-width: 2px; }
+.track-card.selected::before { opacity: 0.08; }
+
+.track-card:active { transform: scale(0.95); }
+
+.track-icon { font-size: 1.8rem; margin-bottom: 6px; }
+.track-name { font-size: 0.82rem; font-weight: 700; line-height: 1.2; margin-bottom: 2px; }
+.track-genre { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.track-bpm {
+  font-family: 'Syne Mono', monospace;
+  font-size: 0.7rem;
+  margin-top: 8px;
+  opacity: 0.7;
+}
+
+/* Mini waveform */
+.mini-wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+  margin-top: 6px;
+}
+
+.mini-bar {
+  width: 2px;
+  border-radius: 1px;
+  transition: height 0.1s;
+}
+
+/* ── DURATION SELECTOR ── */
+.duration-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.dur-btn {
+  flex: 1;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 0;
+  text-align: center;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.dur-btn.selected {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: rgba(45,224,255,0.07);
+}
+
+.dur-btn:active { transform: scale(0.94); }
+
+/* ── GENERATE BUTTON ── */
+.gen-btn {
+  width: 100%;
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  border: none;
+  border-radius: 18px;
+  padding: 18px;
+  font-family: 'Syne', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: white;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 30px rgba(255,45,120,0.3);
+  margin-bottom: 16px;
+}
+
+.gen-btn:active { transform: scale(0.97); box-shadow: 0 4px 16px rgba(255,45,120,0.2); }
+.gen-btn:disabled { opacity: 0.4; box-shadow: none; cursor: not-allowed; }
+
+/* ── GENERATION SCREEN ── */
+#genScreen {
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  background: var(--bg);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  padding-top: calc(var(--safe-top) + 32px);
+  padding-bottom: calc(var(--safe-bottom) + 32px);
+}
+
+.gen-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.gen-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 48px;
+  text-align: center;
+}
+
+/* Big circular progress */
+.gen-ring {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin-bottom: 40px;
+}
+
+.gen-ring svg {
+  width: 100%; height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-bg { fill: none; stroke: var(--border); stroke-width: 6; }
+.ring-fill {
+  fill: none;
+  stroke: url(#ringGrad);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 502;
+  stroke-dashoffset: 502;
+  transition: stroke-dashoffset 0.4s ease;
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring-pct {
+  font-size: 2.2rem;
+  font-weight: 800;
+  font-family: 'Syne Mono', monospace;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ring-step {
+  font-size: 0.62rem;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* Steps list */
+.gen-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gen-step-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: all 0.3s;
+}
+
+.gen-step-item.done { border-color: var(--green); background: rgba(29,255,158,0.05); }
+.gen-step-item.active { border-color: var(--pink); background: rgba(255,45,120,0.05); }
+
+.step-icon { font-size: 1.2rem; width: 28px; text-align: center; }
+
+.step-info { flex: 1; }
+.step-info-title { font-size: 0.82rem; font-weight: 700; }
+.step-info-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+.step-check { font-size: 1rem; color: var(--green); opacity: 0; transition: opacity 0.3s; }
+.gen-step-item.done .step-check { opacity: 1; }
+
+.step-spinner {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--pink);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.gen-step-item.active .step-spinner { opacity: 1; }
+.gen-step-item.done .step-spinner { display: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── CLIP SCREEN ── */
+#clipScreen {
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  background: #000;
+  flex-direction: column;
+}
+
+.clip-video-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+#clipCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Beat bars overlay */
+#beatOverlay {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 80px;
+  pointer-events: none;
+}
+
+/* Lyrics overlay */
+.lyrics-overlay {
+  position: absolute;
+  bottom: 90px;
+  left: 16px; right: 16px;
+  text-align: center;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: white;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.8);
+  pointer-events: none;
+  min-height: 2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: all 0.15s;
+}
+
+.lyrics-overlay.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Clip controls bar */
+.clip-controls {
+  background: rgba(6,6,15,0.95);
+  backdrop-filter: blur(16px);
+  padding: 12px 16px;
+  padding-bottom: calc(var(--safe-bottom) + 12px);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.clip-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.clip-title {
+  flex: 1;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.clip-time {
+  font-family: 'Syne Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Progress bar */
+.progress-bar {
+  width: 100%;
+  height: 3px;
+  background: var(--border);
+  border-radius: 3px;
+  margin-bottom: 14px;
+  overflow: visible;
+  position: relative;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  border-radius: 3px;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+
+.clip-btns {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.clip-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+  flex: 1;
+  justify-content: center;
+}
+
+.clip-btn:active { transform: scale(0.95); }
+
+.clip-btn.primary {
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  border: none;
+  color: white;
+  box-shadow: 0 4px 16px rgba(255,45,120,0.25);
+}
+
+.clip-btn.back {
+  flex: 0;
+  padding: 10px 14px;
+}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  display: flex;
+  background: rgba(6,6,15,0.95);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  padding-bottom: calc(var(--safe-bottom) + 8px);
+  flex-shrink: 0;
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0;
+  cursor: pointer;
+  transition: all 0.2s;
+  opacity: 0.5;
+}
+
+.nav-item.active { opacity: 1; }
+.nav-item:active { transform: scale(0.9); }
+
+.nav-icon { font-size: 1.3rem; }
+
+.nav-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.nav-item.active .nav-label { color: var(--pink); }
+
+/* ── GALLERY SCREEN ── */
+#galleryScreen {
+  display: none;
+  position: fixed; inset: 0; z-index: 50;
+  background: var(--bg);
+  flex-direction: column;
+  padding-top: var(--safe-top);
+}
+
+.gallery-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  flex-shrink: 0;
+}
+
+.gallery-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-content: start;
+}
+
+.gallery-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.gallery-item:active { transform: scale(0.96); }
+
+.gallery-thumb {
+  width: 100%;
+  aspect-ratio: 9/16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.gallery-info {
+  padding: 10px 12px;
+  font-size: 0.75rem;
+}
+
+.gallery-name { font-weight: 700; margin-bottom: 2px; }
+.gallery-meta { color: var(--muted); font-size: 0.65rem; }
+
+.empty-gallery {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+
+.empty-gallery .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+.empty-gallery p { font-size: 0.85rem; }
+
+/* ── INSTALL BANNER ── */
+#installBanner {
+  display: none;
+  position: fixed;
+  bottom: 80px;
+  left: 16px; right: 16px;
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  border-radius: 16px;
+  padding: 14px 16px;
+  z-index: 200;
+  box-shadow: 0 8px 32px rgba(255,45,120,0.3);
+  animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+.banner-title { font-size: 0.9rem; font-weight: 800; margin-bottom: 2px; }
+.banner-sub { font-size: 0.72rem; opacity: 0.8; margin-bottom: 10px; }
+.banner-btns { display: flex; gap: 8px; }
+.banner-btn {
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 10px;
+  color: white;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.banner-btn.dismiss { background: transparent; border-color: transparent; opacity: 0.7; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">🎬</div>
+  <div class="splash-title">BEATCLIP</div>
+  <div class="splash-sub">AI Video Generator</div>
+  <div class="splash-bar"><div class="splash-fill"></div></div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <div class="banner-title">📲 Installer BeatClip</div>
+  <div class="banner-sub">Ajoute l'app sur ton écran d'accueil !</div>
+  <div class="banner-btns">
+    <button class="banner-btn" id="installBtn">Installer maintenant</button>
+    <button class="banner-btn dismiss" id="dismissBanner">Plus tard</button>
+  </div>
+</div>
+
+<!-- GENERATION SCREEN -->
+<div id="genScreen">
+  <div class="gen-title">✨ CRÉATION EN COURS</div>
+  <div class="gen-sub" id="genSubText">L'IA compose ton clip...</div>
+
+  <div class="gen-ring">
+    <svg viewBox="0 0 180 180">
+      <defs>
+        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#ff2d78"/>
+          <stop offset="100%" stop-color="#2de0ff"/>
+        </linearGradient>
+      </defs>
+      <circle class="ring-bg" cx="90" cy="90" r="80"/>
+      <circle class="ring-fill" id="ringFill" cx="90" cy="90" r="80"/>
+    </svg>
+    <div class="ring-center">
+      <div class="ring-pct" id="ringPct">0%</div>
+      <div class="ring-step" id="ringStep">INIT</div>
+    </div>
+  </div>
+
+  <div class="gen-steps">
+    <div class="gen-step-item" id="gs0">
+      <div class="step-icon">🎨</div>
+      <div class="step-info">
+        <div class="step-info-title">Génération du style visuel</div>
+        <div class="step-info-sub">Composition des scènes IA</div>
+      </div>
+      <div class="step-spinner"></div>
+      <div class="step-check">✓</div>
+    </div>
+    <div class="gen-step-item" id="gs1">
+      <div class="step-icon">🎵</div>
+      <div class="step-info">
+        <div class="step-info-title">Synchronisation musicale</div>
+        <div class="step-info-sub">Analyse des beats et rythmes</div>
+      </div>
+      <div class="step-spinner"></div>
+      <div class="step-check">✓</div>
+    </div>
+    <div class="gen-step-item" id="gs2">
+      <div class="step-icon">⚡</div>
+      <div class="step-info">
+        <div class="step-info-title">Application des effets</div>
+        <div class="step-info-sub">Filtres, transitions, couleurs</div>
+      </div>
+      <div class="step-spinner"></div>
+      <div class="step-check">✓</div>
+    </div>
+    <div class="gen-step-item" id="gs3">
+      <div class="step-icon">🎬</div>
+      <div class="step-info">
+        <div class="step-info-title">Assemblage du clip final</div>
+        <div class="step-info-sub">Export en haute qualité</div>
+      </div>
+      <div class="step-spinner"></div>
+      <div class="step-check">✓</div>
+    </div>
+  </div>
+</div>
+
+<!-- CLIP PLAYER SCREEN -->
+<div id="clipScreen">
+  <div class="clip-video-wrap">
+    <canvas id="clipCanvas"></canvas>
+    <canvas id="beatOverlay"></canvas>
+    <div class="lyrics-overlay" id="lyricsOverlay"></div>
+  </div>
+  <div class="clip-controls">
+    <div class="clip-title-row">
+      <div class="clip-title" id="clipTitle">Mon Clip</div>
+      <div class="clip-time" id="clipTime">0:00 / 0:15</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="clip-btns">
+      <button class="clip-btn back" id="backBtn">←</button>
+      <button class="clip-btn" id="playPauseBtn">⏸ Pause</button>
+      <button class="clip-btn primary" id="saveClipBtn">💾 Sauvegarder</button>
+      <button class="clip-btn" id="shareClipBtn">↗ Partager</button>
+    </div>
+  </div>
+</div>
+
+<!-- GALLERY SCREEN -->
+<div id="galleryScreen">
+  <div class="gallery-header">🎞️ MA GALERIE</div>
+  <div class="gallery-grid" id="galleryGrid">
+    <div class="empty-gallery">
+      <div class="empty-icon">🎬</div>
+      <p>Aucun clip encore.<br>Crée ton premier clip !</p>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-logo">BEATCLIP</div>
+    <div class="header-right">
+      <div class="icon-btn" id="historyBtn">🎞️</div>
+    </div>
+  </div>
+
+  <div class="content" id="mainContent">
+
+    <!-- PROMPT -->
+    <div class="section-title">Décris ton clip</div>
+    <div class="prompt-card">
+      <div class="prompt-label">✏️ Prompt créatif</div>
+      <textarea class="prompt-textarea" id="promptInput" placeholder="Ex : Nuit de fête à Tokyo, néons et pluie..."></textarea>
+      <div class="prompt-suggestions" id="suggestions"></div>
+    </div>
+
+    <!-- STYLE -->
+    <div class="section-title">Style visuel</div>
+    <div class="style-grid" id="styleGrid"></div>
+
+    <!-- MUSIQUE -->
+    <div class="section-title">Choisis ta musique</div>
+    <div class="tracks-scroll" id="tracksScroll"></div>
+
+    <!-- DURÉE -->
+    <div class="section-title">Durée du clip</div>
+    <div class="duration-row" id="durRow"></div>
+
+    <!-- GENERATE -->
+    <button class="gen-btn" id="generateBtn">
+      <span>🎬</span>
+      <span>GÉNÉRER MON CLIP</span>
+    </button>
+
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" id="navCreate">
+      <div class="nav-icon">✨</div>
+      <div class="nav-label">Créer</div>
+    </div>
+    <div class="nav-item" id="navGallery">
+      <div class="nav-icon">🎞️</div>
+      <div class="nav-label">Galerie</div>
+    </div>
+    <div class="nav-item" id="navSettings">
+      <div class="nav-icon">⚙️</div>
+      <div class="nav-label">Réglages</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+
+const SUGGESTIONS = [
+  "Nuit de fête à Tokyo, néons 🌃",
+  "Plage au coucher du soleil 🌅",
+  "Danse dans les nuages ☁️",
+  "Ville futuriste sous la pluie 🌧️",
+  "Concert de rock sur scène 🎸",
+  "Forêt mystique et lumières 🌲",
+  "Désert et ciel étoilé 🌌",
+  "Skate en ville la nuit 🛹",
+];
+
+const STYLES = [
+  { name:"Cinéma", tag:"Dramatique", emoji:"🎥", colors:["#1a1a2e","#16213e","#0f3460"], accent:"#e94560" },
+  { name:"Néon", tag:"Cyberpunk", emoji:"⚡", colors:["#0d0221","#0a041c","#06001a"], accent:"#ff00ff" },
+  { name:"Anime", tag:"Coloré", emoji:"🌸", colors:["#ff9a9e","#fecfef","#ffecd2"], accent:"#ff6b9d" },
+  { name:"Lo-fi", tag:"Chill", emoji:"☁️", colors:["#667eea","#764ba2","#4facfe"], accent:"#a78bfa" },
+  { name:"Rétro", tag:"80s", emoji:"📼", colors:["#232526","#414345","#1c1c1c"], accent:"#f09819" },
+  { name:"Nature", tag:"Organique", emoji:"🌿", colors:["#0f2027","#203a43","#2c5364"], accent:"#56ab2f" },
+];
+
+const TRACKS = [
+  { name:"Midnight Run", genre:"EDM", bpm:128, emoji:"🌃", color:"#00f5d4", bars:[80,120,60,140,90,70,110,85,95,130,75,105] },
+  { name:"Trap God", genre:"Trap", bpm:85, emoji:"👑", color:"#ff2d78", bars:[100,20,60,10,80,5,90,15,70,25,95,10] },
+  { name:"Lo-fi Dreams", genre:"Lo-fi", bpm:72, emoji:"☁️", color:"#8b2dff", bars:[40,50,45,55,42,48,52,44,51,43,49,46] },
+  { name:"Afro Bounce", genre:"Afrobeat", bpm:100, emoji:"🌍", color:"#ffcc00", bars:[90,70,110,60,100,50,120,65,95,75,105,55] },
+  { name:"Boom Bap", genre:"Hip-Hop", bpm:93, emoji:"🎤", color:"#ff6b35", bars:[110,20,90,10,70,30,100,15,80,25,95,18] },
+  { name:"House Night", genre:"House", bpm:124, emoji:"🏠", color:"#4cc9f0", bars:[120,100,120,100,120,100,120,100,120,100,120,100] },
+  { name:"RnB Vibes", genre:"R&B", bpm:78, emoji:"💜", color:"#c77dff", bars:[60,80,55,75,65,85,58,78,62,82,57,77] },
+];
+
+const DURATIONS = [
+  { label:"15 sec", sec:15 },
+  { label:"30 sec", sec:30 },
+  { label:"60 sec", sec:60 },
+];
+
+const LYRICS_POOL = [
+  ["On fire tonight 🔥","Feel the beat 💓","No limits 🚀","Go hard 💪","Vibes only ✨","Shine bright 🌟","Level up ⬆️","In my zone 🎯"],
+  ["Trap life 👑","Hustle hard 💰","Never stop ⚡","Real talk 🎤","Stay true 💯","Grind time 🔥","Boss moves 👊","Flex on 💎"],
+  ["Chill mode ☁️","Easy flow 🌊","Soft nights 🌙","Dream state 💭","Float on 🕊️","Peace love 💜","Slow burn 🕯️","Mellow vibes 🍃"],
+  ["African soul 🌍","Feel the drums 🥁","Move your body 💃","Jollof vibes 🍚","Golden hour ☀️","Afro love 💛","Dance floor 🕺","Good energy 🌟"],
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let selectedStyle = 0;
+let selectedTrack = 0;
+let selectedDuration = 0;
+let gallery = JSON.parse(localStorage.getItem('beatclip_gallery') || '[]');
+
+// ============================================================
+// INIT
+// ============================================================
+setTimeout(() => {
+  document.getElementById('splash').style.transition = 'opacity 0.4s';
+  document.getElementById('splash').style.opacity = '0';
+  setTimeout(() => {
+    document.getElementById('splash').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    buildUI();
+    setupInstallPrompt();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }, 400);
+}, 2200);
+
+function buildUI() {
+  // Suggestions
+  const sug = document.getElementById('suggestions');
+  SUGGESTIONS.forEach(s => {
+    const c = document.createElement('div');
+    c.className = 'suggestion-chip';
+    c.textContent = s;
+    c.addEventListener('click', () => {
+      document.getElementById('promptInput').value = s.replace(/[^ -~\u00C0-\u024F\u0370-\u03FF]/gu, '').trim() || s;
+      document.getElementById('promptInput').value = s;
+    });
+    sug.appendChild(c);
+  });
+
+  // Styles
+  const sg = document.getElementById('styleGrid');
+  STYLES.forEach((st, i) => {
+    const c = document.createElement('div');
+    c.className = 'style-card' + (i === 0 ? ' selected' : '');
+    c.innerHTML = `<div class="style-emoji">${st.emoji}</div><div class="style-name">${st.name}</div><div class="style-tag">${st.tag}</div>`;
+    c.addEventListener('click', () => {
+      document.querySelectorAll('.style-card').forEach(el => el.classList.remove('selected'));
+      c.classList.add('selected');
+      selectedStyle = i;
+    });
+    sg.appendChild(c);
+  });
+
+  // Tracks
+  const ts = document.getElementById('tracksScroll');
+  TRACKS.forEach((t, i) => {
+    const c = document.createElement('div');
+    c.className = 'track-card' + (i === 0 ? ' selected' : '');
+    c.style.setProperty('--tc', t.color);
+    if (i === 0) { c.style.borderColor = t.color; c.style.setProperty('--bg-col', t.color); }
+    // mini wave bars
+    const waveHTML = t.bars.slice(0,8).map(h =>
+      `<div class="mini-bar" style="height:${Math.max(3,h/10)}px;background:${t.color}"></div>`
+    ).join('');
+    c.innerHTML = `
+      <div class="track-icon">${t.emoji}</div>
+      <div class="track-name">${t.name}</div>
+      <div class="track-genre">${t.genre}</div>
+      <div class="track-bpm">${t.bpm} BPM</div>
+      <div class="mini-wave">${waveHTML}</div>
+    `;
+    c.addEventListener('click', () => {
+      document.querySelectorAll('.track-card').forEach(el => { el.classList.remove('selected'); el.style.borderColor = ''; });
+      c.classList.add('selected');
+      c.style.borderColor = t.color;
+      selectedTrack = i;
+    });
+    ts.appendChild(c);
+  });
+
+  // Durations
+  const dr = document.getElementById('durRow');
+  DURATIONS.forEach((d, i) => {
+    const b = document.createElement('div');
+    b.className = 'dur-btn' + (i === 0 ? ' selected' : '');
+    b.textContent = d.label;
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.dur-btn').forEach(el => el.classList.remove('selected'));
+      b.classList.add('selected');
+      selectedDuration = i;
+    });
+    dr.appendChild(b);
+  });
+
+  // Generate
+  document.getElementById('generateBtn').addEventListener('click', startGeneration);
+
+  // Nav
+  document.getElementById('navCreate').addEventListener('click', showCreate);
+  document.getElementById('navGallery').addEventListener('click', showGallery);
+  document.getElementById('navSettings').addEventListener('click', showSettings);
+  document.getElementById('historyBtn').addEventListener('click', showGallery);
+
+  // Gallery
+  renderGallery();
+}
+
+// ============================================================
+// GENERATION FLOW
+// ============================================================
+function startGeneration() {
+  const prompt = document.getElementById('promptInput').value.trim() || SUGGESTIONS[Math.floor(Math.random()*SUGGESTIONS.length)];
+  const genScreen = document.getElementById('genScreen');
+  genScreen.style.display = 'flex';
+
+  // Reset steps
+  ['gs0','gs1','gs2','gs3'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('done','active');
+  });
+  setProgress(0, 'INIT');
+
+  const steps = [
+    { id:'gs0', label:'VISUEL', dur:1400, pct:25 },
+    { id:'gs1', label:'MUSIQUE', dur:1200, pct:55 },
+    { id:'gs2', label:'EFFETS', dur:1000, pct:80 },
+    { id:'gs3', label:'EXPORT', dur:800, pct:100 },
+  ];
+
+  let i = 0;
+  function runStep() {
+    if (i >= steps.length) {
+      setTimeout(() => {
+        genScreen.style.display = 'none';
+        launchClip(prompt);
+      }, 400);
+      return;
+    }
+    const s = steps[i];
+    document.getElementById(s.id).classList.add('active');
+    const startPct = i === 0 ? 0 : steps[i-1].pct;
+    animatePct(startPct, s.pct, s.dur, s.label);
+    setTimeout(() => {
+      document.getElementById(s.id).classList.remove('active');
+      document.getElementById(s.id).classList.add('done');
+      i++;
+      runStep();
+    }, s.dur);
+  }
+  runStep();
+}
+
+function animatePct(from, to, dur, label) {
+  const start = performance.now();
+  setProgress(from, label);
+  function tick(now) {
+    const t = Math.min(1, (now - start) / dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    setProgress(Math.round(from + (to - from) * ease), label);
+    if (t < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function setProgress(pct, label) {
+  document.getElementById('ringPct').textContent = pct + '%';
+  document.getElementById('ringStep').textContent = label;
+  const circ = 502;
+  document.getElementById('ringFill').style.strokeDashoffset = circ * (1 - pct/100);
+}
+
+// ============================================================
+// CLIP PLAYER ENGINE
+// ============================================================
+let clipPlaying = false;
+let clipRAF = null;
+let clipTime = 0;
+let clipDuration = 15;
+let clipStartTS = 0;
+let audioCtx = null;
+let analyser = null;
+let currentClipData = null;
+
+const LYRIC_INTERVALS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60];
+
+function launchClip(prompt) {
+  const track = TRACKS[selectedTrack];
+  const style = STYLES[selectedStyle];
+  const dur = DURATIONS[selectedDuration].sec;
+
+  currentClipData = { prompt, track, style, dur, ts: Date.now() };
+  clipDuration = dur;
+  clipTime = 0;
+  clipPlaying = true;
+
+  document.getElementById('clipScreen').style.display = 'flex';
+  document.getElementById('clipTitle').textContent = prompt.substring(0, 30) + (prompt.length > 30 ? '...' : '');
+  document.getElementById('clipTime').textContent = `0:00 / 0:${String(dur).padStart(2,'0')}`;
+
+  initClipAudio(track);
+
+  const canvas = document.getElementById('clipCanvas');
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+
+  const beatCv = document.getElementById('beatOverlay');
+  beatCv.width = wrap.clientWidth;
+  beatCv.height = 80;
+
+  clipStartTS = performance.now();
+  renderClipFrame();
+
+  // Lyrics timing
+  scheduleLyrics(track, dur);
+
+  // Controls
+  document.getElementById('playPauseBtn').textContent = '⏸ Pause';
+  document.getElementById('playPauseBtn').onclick = toggleClipPlay;
+  document.getElementById('backBtn').onclick = closeClip;
+  document.getElementById('saveClipBtn').onclick = saveClip;
+  document.getElementById('shareClipBtn').onclick = shareClip;
+}
+
+function initClipAudio(track) {
+  if (audioCtx) audioCtx.close();
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  analyser.smoothingTimeConstant = 0.75;
+  analyser.connect(audioCtx.destination);
+  scheduleDrums(track);
+}
+
+function scheduleDrums(track) {
+  const bps = track.bpm / 60;
+  let t = audioCtx.currentTime + 0.05;
+  let beatIdx = 0;
+
+  function schedule() {
+    if (!clipPlaying) return;
+    const now = audioCtx.currentTime;
+    while (t < now + 1.5) {
+      const amp = track.bars[beatIdx % track.bars.length] / 140;
+      // Kick
+      const kick = audioCtx.createOscillator();
+      const kg = audioCtx.createGain();
+      kick.frequency.setValueAtTime(200, t);
+      kick.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+      kg.gain.setValueAtTime(amp * 0.95, t);
+      kg.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      kick.connect(kg); kg.connect(analyser);
+      kick.start(t); kick.stop(t + 0.3);
+      // Hi-hat (off-beat)
+      const half = 60 / track.bpm / 2;
+      const hh = audioCtx.createOscillator();
+      const hg = audioCtx.createGain();
+      hh.type = 'square';
+      hh.frequency.value = 8000 + Math.random() * 2000;
+      hg.gain.setValueAtTime(amp * 0.15, t + half);
+      hg.gain.exponentialRampToValueAtTime(0.001, t + half + 0.05);
+      hh.connect(hg); hg.connect(analyser);
+      hh.start(t + half); hh.stop(t + half + 0.06);
+      t += 60 / track.bpm;
+      beatIdx++;
+    }
+    if (clipPlaying) setTimeout(schedule, 600);
+  }
+  schedule();
+}
+
+// ── SCENE RENDERER ──
+const PARTICLES = [];
+for (let i = 0; i < 60; i++) {
+  PARTICLES.push({
+    x: Math.random(), y: Math.random() + Math.random(),
+    vx: (Math.random() - 0.5) * 0.003,
+    vy: -0.002 - Math.random() * 0.004,
+    size: 1 + Math.random() * 3,
+    opacity: 0.3 + Math.random() * 0.7,
+    hue: Math.random() * 360,
+  });
+}
+
+function renderClipFrame() {
+  if (!clipPlaying) return;
+
+  const now = performance.now();
+  const elapsed = (now - clipStartTS) / 1000;
+  clipTime = elapsed;
+
+  if (elapsed >= clipDuration) {
+    clipTime = clipDuration;
+    clipPlaying = false;
+    document.getElementById('playPauseBtn').textContent = '▶ Play';
+    updateProgress();
+    return;
+  }
+
+  updateProgress();
+  drawScene(elapsed);
+  drawBeatOverlay();
+
+  clipRAF = requestAnimationFrame(renderClipFrame);
+}
+
+function drawScene(t) {
+  const cv = document.getElementById('clipCanvas');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const style = STYLES[selectedStyle];
+  const track = TRACKS[selectedTrack];
+
+  // Background gradient animated
+  const phase = t * 0.3;
+  const grad = ctx.createLinearGradient(
+    Math.sin(phase) * W * 0.3 + W * 0.5,
+    0,
+    Math.cos(phase * 0.7) * W * 0.3 + W * 0.5,
+    H
+  );
+  style.colors.forEach((c, i) => grad.addColorStop(i / (style.colors.length - 1), c));
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Audio level
+  const freqArr = new Uint8Array(128);
+  if (analyser) analyser.getByteFrequencyData(freqArr);
+  const audioLvl = freqArr.slice(0,20).reduce((a,b) => a+b, 0) / (20 * 255);
+
+  // Particles
+  PARTICLES.forEach(p => {
+    p.x += p.vx + Math.sin(t * 0.5 + p.y * 10) * 0.001;
+    p.y += p.vy - audioLvl * 0.01;
+    if (p.y < -0.1) p.y = 1.1;
+    if (p.x < -0.1) p.x = 1.1;
+    if (p.x > 1.1) p.x = -0.1;
+
+    ctx.save();
+    ctx.globalAlpha = p.opacity * (0.5 + audioLvl * 0.8);
+    ctx.fillStyle = style.accent;
+    ctx.shadowColor = style.accent;
+    ctx.shadowBlur = 6 + audioLvl * 10;
+    const sz = p.size * (1 + audioLvl * 2);
+    ctx.beginPath();
+    ctx.arc(p.x * W, p.y * H, sz, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Central pulsing shape on beat
+  const pulse = 0.7 + audioLvl * 0.8;
+  const cx = W / 2, cy = H * 0.42;
+  const baseR = Math.min(W, H) * 0.18;
+
+  // Glow rings
+  for (let r = 3; r >= 1; r--) {
+    ctx.save();
+    ctx.globalAlpha = 0.07 * r * (1 + audioLvl);
+    ctx.strokeStyle = style.accent;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = style.accent;
+    ctx.shadowBlur = 20;
+    ctx.beginPath();
+    ctx.arc(cx, cy, baseR * pulse * (1 + r * 0.25), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Main shape
+  ctx.save();
+  ctx.globalAlpha = 0.15 + audioLvl * 0.2;
+  const shapeGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, baseR * pulse);
+  shapeGrad.addColorStop(0, style.accent);
+  shapeGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = shapeGrad;
+  ctx.shadowColor = style.accent;
+  ctx.shadowBlur = 40 + audioLvl * 40;
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseR * pulse, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Icon in center
+  ctx.save();
+  ctx.font = `${baseR * 0.9 * pulse}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = 0.85;
+  ctx.fillText(track.emoji, cx, cy);
+  ctx.restore();
+
+  // Style name watermark
+  ctx.save();
+  ctx.font = `700 ${W * 0.04}px Syne, sans-serif`;
+  ctx.fillStyle = style.accent;
+  ctx.globalAlpha = 0.3;
+  ctx.textAlign = 'right';
+  ctx.fillText(style.name.toUpperCase(), W - 14, 28);
+  ctx.restore();
+
+  // BPM ticker
+  const bps = TRACKS[selectedTrack].bpm / 60;
+  const bpmPhase = (t * bps) % 1;
+  if (bpmPhase < 0.1) {
+    ctx.save();
+    ctx.globalAlpha = (1 - bpmPhase / 0.1) * 0.5;
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+}
+
+function drawBeatOverlay() {
+  const cv = document.getElementById('beatOverlay');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const track = TRACKS[selectedTrack];
+
+  ctx.clearRect(0, 0, W, H);
+
+  const freqArr = new Uint8Array(128);
+  if (analyser) analyser.getByteFrequencyData(freqArr);
+
+  const count = 40;
+  const bw = W / count;
+  const step = Math.floor(freqArr.length / count);
+
+  for (let i = 0; i < count; i++) {
+    const v = freqArr[i * step] / 255;
+    const bh = v * H * 0.9 + 2;
+    ctx.fillStyle = track.color;
+    ctx.shadowColor = track.color;
+    ctx.shadowBlur = 8;
+    ctx.globalAlpha = 0.7;
+    ctx.fillRect(i * bw + 1, H - bh, bw - 2, bh);
+  }
+}
+
+// ── LYRICS ENGINE ──
+let lyricTimeouts = [];
+function scheduleLyrics(track, dur) {
+  lyricTimeouts.forEach(t => clearTimeout(t));
+  lyricTimeouts = [];
+  const poolIdx = TRACKS.indexOf(track) % LYRIC_POOLS_MAPPED.length;
+  const pool = LYRIC_POOLS_MAPPED[poolIdx] || LYRIC_POOLS_MAPPED[0];
+  const el = document.getElementById('lyricsOverlay');
+
+  let wordIdx = 0;
+  const interval = Math.max(2000, (dur * 1000) / pool.length);
+
+  pool.forEach((word, i) => {
+    const delay = i * interval;
+    if (delay >= dur * 1000) return;
+    const t1 = setTimeout(() => {
+      el.textContent = word;
+      el.classList.add('show');
+      el.style.color = track.color;
+      el.style.textShadow = `0 2px 20px ${track.color}88`;
+    }, delay);
+    const t2 = setTimeout(() => {
+      el.classList.remove('show');
+    }, delay + interval * 0.7);
+    lyricTimeouts.push(t1, t2);
+  });
+}
+
+// Map track index to lyric pools
+const LYRIC_POOLS_MAPPED = LYRICS_POOL;
+
+function updateProgress() {
+  const pct = (clipTime / clipDuration) * 100;
+  document.getElementById('progressFill').style.width = Math.min(100, pct) + '%';
+  const mins = Math.floor(clipTime / 60);
+  const secs = Math.floor(clipTime % 60);
+  const durSecs = clipDuration % 60;
+  const durMins = Math.floor(clipDuration / 60);
+  document.getElementById('clipTime').textContent =
+    `${mins}:${String(secs).padStart(2,'0')} / ${durMins}:${String(durSecs).padStart(2,'0')}`;
+}
+
+function toggleClipPlay() {
+  if (clipPlaying) {
+    clipPlaying = false;
+    cancelAnimationFrame(clipRAF);
+    if (audioCtx) audioCtx.suspend();
+    document.getElementById('playPauseBtn').textContent = '▶ Play';
+  } else {
+    clipPlaying = true;
+    if (audioCtx) audioCtx.resume();
+    clipStartTS = performance.now() - clipTime * 1000;
+    document.getElementById('playPauseBtn').textContent = '⏸ Pause';
+    renderClipFrame();
+    scheduleLyrics(TRACKS[selectedTrack], clipDuration - clipTime);
+  }
+}
+
+function closeClip() {
+  clipPlaying = false;
+  cancelAnimationFrame(clipRAF);
+  lyricTimeouts.forEach(t => clearTimeout(t));
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+  document.getElementById('clipScreen').style.display = 'none';
+}
+
+function saveClip() {
+  if (!currentClipData) return;
+  const { prompt, track, style, dur, ts } = currentClipData;
+  const entry = { prompt, trackName: track.name, styleName: style.name, dur, ts, emoji: track.emoji, color: track.color };
+  gallery.unshift(entry);
+  if (gallery.length > 20) gallery = gallery.slice(0, 20);
+  localStorage.setItem('beatclip_gallery', JSON.stringify(gallery));
+  renderGallery();
+  // Feedback
+  document.getElementById('saveClipBtn').textContent = '✅ Sauvé !';
+  setTimeout(() => { document.getElementById('saveClipBtn').textContent = '💾 Sauvegarder'; }, 2000);
+}
+
+function shareClip() {
+  const { prompt, track } = currentClipData;
+  const text = `🎬 Regarde mon clip IA : "${prompt}" avec ${track.emoji} ${track.name} — créé avec BeatClip AI`;
+  if (navigator.share) {
+    navigator.share({ title: 'BeatClip AI', text }).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(text).then(() => {
+      document.getElementById('shareClipBtn').textContent = '✅ Copié !';
+      setTimeout(() => { document.getElementById('shareClipBtn').textContent = '↗ Partager'; }, 2000);
+    }).catch(()=>{});
+  }
+}
+
+// ============================================================
+// GALLERY
+// ============================================================
+function renderGallery() {
+  const grid = document.getElementById('galleryGrid');
+  if (!gallery.length) {
+    grid.innerHTML = `<div class="empty-gallery"><div class="empty-icon">🎬</div><p>Aucun clip encore.<br>Crée ton premier clip !</p></div>`;
+    return;
+  }
+  grid.innerHTML = '';
+  gallery.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'gallery-item';
+    const date = new Date(item.ts);
+    const dateStr = date.toLocaleDateString('fr-FR', { day:'numeric', month:'short' });
+    div.innerHTML = `
+      <div class="gallery-thumb" style="background:linear-gradient(135deg,${item.color}33,${item.color}11)">
+        <span style="font-size:2.5rem">${item.emoji}</span>
+        <div style="position:absolute;top:8px;right:8px;background:${item.color}33;border:1px solid ${item.color}44;border-radius:8px;padding:2px 6px;font-size:0.6rem;color:${item.color};font-weight:700">${item.styleName}</div>
+      </div>
+      <div class="gallery-info">
+        <div class="gallery-name">${item.prompt.substring(0,22)}${item.prompt.length > 22 ? '...' : ''}</div>
+        <div class="gallery-meta">${item.trackName} · ${item.dur}s · ${dateStr}</div>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showCreate() {
+  document.getElementById('galleryScreen').style.display = 'none';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('navCreate').classList.add('active');
+}
+
+function showGallery() {
+  renderGallery();
+  document.getElementById('galleryScreen').style.display = 'flex';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('navGallery').classList.add('active');
+
+  // Close gallery on tap outside
+  document.getElementById('galleryScreen').onclick = (e) => {
+    if (e.target === document.getElementById('galleryScreen')) showCreate();
+  };
+}
+
+function showSettings() {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('navSettings').classList.add('active');
+  // Simple alert settings panel
+  const hasNotif = Notification.permission === 'granted';
+  if (confirm(`⚙️ RÉGLAGES\n\n• Clips sauvegardés : ${gallery.length}\n• Notifications : ${hasNotif ? '✅' : '❌'}\n\nVider la galerie ?`)) {
+    gallery = [];
+    localStorage.removeItem('beatclip_gallery');
+    renderGallery();
+  }
+  document.getElementById('navCreate').classList.add('active');
+  document.getElementById('navSettings').classList.remove('active');
+}
+
+// ============================================================
+// PWA INSTALL
+// ============================================================
+let deferredPrompt = null;
+
+function setupInstallPrompt() {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setTimeout(() => {
+      document.getElementById('installBanner').style.display = 'block';
+    }, 3000);
+  });
+
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById('installBanner').style.display = 'none';
+  });
+
+  document.getElementById('dismissBanner').addEventListener('click', () => {
+    document.getElementById('installBanner').style.display = 'none';
+  });
+
+  // iOS detection — show manual install tip
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  if (isIOS && !isStandalone) {
+    setTimeout(() => {
+      const b = document.getElementById('installBanner');
+      b.style.display = 'block';
+      b.querySelector('.banner-title').textContent = '📲 Ajouter à l\'écran d\'accueil';
+      b.querySelector('.banner-sub').textContent = 'Appuie sur ⬆️ puis "Sur l\'écran d\'accueil"';
+      b.querySelector('#installBtn').textContent = 'J\'ai compris !';
+      b.querySelector('#installBtn').onclick = () => { b.style.display = 'none'; };
+    }, 3000);
+  }
+}
+</script>
+</body>
+</html>

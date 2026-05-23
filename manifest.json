@@ -1,0 +1,23 @@
+{
+  "name": "BeatClip AI",
+  "short_name": "BeatClip",
+  "description": "Génère des clips vidéo IA avec musique automatique",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#06060f",
+  "theme_color": "#ff2d78",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
